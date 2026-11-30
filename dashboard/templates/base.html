@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Lotto Bot Manager</title>
+    <title>{% if bot_label %}[{{ bot_label }}] {% endif %}Lotto Bot Manager</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/toggle.css') }}">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
@@ -39,7 +39,7 @@
 
         <main class="content">
             <header>
-                <h1>Dashboard</h1>
+                <h1>Dashboard{% if bot_label %} · {{ bot_label }}{% endif %}</h1>
                 <div class="user-info">
                     <span>Admin</span>
                     <form method="post" action="/logout" style="display:inline; margin-left: 10px;">

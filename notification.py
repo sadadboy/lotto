@@ -14,10 +14,16 @@ def set_default_tag(tag):
     _default_tag = tag
 
 def _format_content(message, tag):
-    """알림 내용 앞에 [태그]와 시각을 붙인다."""
+    """알림 내용 앞에 [계정 라벨][태그]와 시각을 붙인다.
+
+    계정 라벨은 환경변수 BOT_LABEL (docker-compose에서 계정별로 지정).
+    여러 계정 봇이 같은 웹훅을 써도 어느 계정 알림인지 구분된다.
+    """
     effective = tag if tag is not None else _default_tag
     ts = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-    prefix = f"[{effective}] " if effective else ""
+    label = os.getenv("BOT_LABEL", "").strip()
+    prefix = f"[{label}] " if label else ""
+    prefix += f"[{effective}] " if effective else ""
     return f"{prefix}[{ts}] {message}"
 
 def load_webhook_url():

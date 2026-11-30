@@ -166,6 +166,29 @@ docker compose exec lotto-bot python dashboard/access.py set-password
 
 구매·충전을 직접 실행하는 명령은 없습니다. 예약 작업과 동시에 로그인하면 세션이 서로 끊기기 때문입니다.
 
+## 여러 계정 (계정 2)
+계정마다 컨테이너를 하나씩 따로 돌립니다. 포트만 다른 게 아니라 `config.json`·`secret.key`·`data/`(지출 한도·구매 기록)·`logs/`가 모두 따로입니다.
+
+| | 계정 1 | 계정 2 |
+|---|---|---|
+| 컨테이너 | `lotto-bot` | `lotto-bot-2` |
+| 대시보드 | `:5000` | `:5001` |
+| 파일 | `./config.json`, `./secret.key`, `./data`, `./logs` | `./accounts/2/` 아래 같은 이름 (git 제외) |
+
+- 디스코드 알림 앞에 `[계정2]`가 붙으므로 같은 웹훅을 써도 구분됩니다. 대시보드 제목에도 표시됩니다.
+- 디스코드 **명령 봇**(`!상태` 등)은 계정 1에만 둡니다. 같은 봇 토큰·채널을 넣으면 두 컨테이너가 모두 응답합니다.
+- 예약 시각은 계정 1과 30분씩 어긋나게 두었습니다(크로미움 두 개가 동시에 뜨지 않도록, 집 IP에서 동시 로그인하지 않도록).
+- 이미지는 하나를 같이 씁니다. `docker compose up -d --build`가 둘 다 갱신합니다.
+
+최초 설정 (컨테이너를 멈춘 채로):
+```bash
+docker compose stop lotto-bot-2
+docker compose run --rm lotto-bot-2 python setup_auth.py                    # 계정 2 아이디/비밀번호
+docker compose run --rm lotto-bot-2 python dashboard/access.py set-password # 계정 2 대시보드 비밀번호
+docker compose up -d lotto-bot-2
+```
+이후 게임 수·충전 금액·한도 등은 `http://서버:5001` 대시보드에서 바꿉니다. 클라우드 방화벽(Oracle 보안 목록)에서 5001 포트도 열어야 밖에서 접속됩니다.
+
 ---
 
 ## 3. 업데이트 (코드 개선분 받기)

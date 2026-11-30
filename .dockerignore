@@ -14,3 +14,4 @@ data/
 tests/
 pytest.ini
 requirements-dev.txt
+accounts/

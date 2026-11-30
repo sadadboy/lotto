@@ -53,6 +53,12 @@ def _secret_key():
         return hmac.new(f.read(), b'dashboard-session', hashlib.sha256).hexdigest()
 
 
+def _cookie_name():
+    """인스턴스별 세션 쿠키 이름. INSTANCE 환경변수가 없으면 기존 이름(기존 로그인 유지)."""
+    instance = ''.join(c for c in os.getenv('INSTANCE', '') if c.isalnum())
+    return f'lotto_session_{instance}' if instance else 'lotto_session'
+
+
 def _client_ip():
     return request.remote_addr or '?'
 
@@ -76,8 +82,15 @@ def init_app(app, log):
         PERMANENT_SESSION_LIFETIME=REMEMBER_FOR,
         SESSION_COOKIE_HTTPONLY=True,
         SESSION_COOKIE_SAMESITE='Lax',
-        SESSION_COOKIE_NAME='lotto_session',
+        # 브라우저 쿠키는 포트를 구분하지 않는다. 같은 서버에서 계정별 대시보드(5000, 5001...)를
+        # 같은 이름의 쿠키로 쓰면 한쪽에 로그인할 때마다 다른 쪽이 로그아웃된다.
+        SESSION_COOKIE_NAME=_cookie_name(),
     )
+
+    @app.context_processor
+    def inject_bot_label():
+        # 계정별 대시보드를 여러 탭으로 열었을 때 어느 계정인지 제목에 보이게 한다.
+        return {'bot_label': os.getenv('BOT_LABEL', '').strip()}
 
     @app.before_request
     def require_login():

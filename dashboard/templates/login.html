@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Lotto Bot 로그인</title>
+    <title>{% if bot_label %}[{{ bot_label }}] {% endif %}Lotto Bot 로그인</title>
     <style>
         :root {
             --bg: #0f172a;
@@ -73,7 +73,7 @@
 
 <body>
     <div class="card">
-        <h1>🎱 Lotto Bot</h1>
+        <h1>🎱 Lotto Bot{% if bot_label %} · {{ bot_label }}{% endif %}</h1>
         {% if not_configured %}
         <p class="sub">대시보드 비밀번호가 아직 설정되지 않았습니다. 서버에서 아래 명령으로 설정하세요.</p>
         <p><code>docker compose exec lotto-bot python dashboard/access.py set-password</code></p>

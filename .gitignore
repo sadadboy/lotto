@@ -38,3 +38,6 @@ dev/
 
 # 구매·충전 기록 (런타임 데이터, data/ 볼륨)
 data/
+
+# 추가 계정별 설정/키/기록 (docker-compose의 lotto-bot-2 등)
+accounts/
