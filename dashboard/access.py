@@ -8,18 +8,23 @@
 - 로그인한 기기는 서명된 쿠키로 1년간 기억한다 (접속할 때마다 기간이 연장된다).
 - 비밀번호를 바꾸면 기억된 모든 기기가 로그아웃된다 (쿠키에 해시 지문을 담기 때문).
 - 같은 IP에서 5번 틀리면 15분간 막고 디스코드로 알린다.
+- 비밀번호를 잊었는데 다른 기기의 로그인은 유지하고 싶으면, 서버에서 일회용 로그인 링크를 만든다.
+  (비밀번호를 바꾸면 기억된 모든 기기가 로그아웃되므로)
+      python dashboard/access.py login-link
 """
 import getpass
 import hashlib
 import hmac
 import json
 import os
+import secrets
 import sys
 import threading
 import time
 from datetime import timedelta
 
 from flask import jsonify, redirect, render_template, request, session, url_for
+from itsdangerous import BadSignature, URLSafeTimedSerializer
 from werkzeug.security import check_password_hash, generate_password_hash
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -29,10 +34,12 @@ KEY_FILE = os.path.join(BASE_DIR, 'secret.key')
 REMEMBER_FOR = timedelta(days=365)
 MAX_FAILURES = 5
 LOCKOUT_SEC = 15 * 60
-PUBLIC_ENDPOINTS = {'login', 'static'}
+PUBLIC_ENDPOINTS = {'login', 'login_link', 'static'}
+LINK_VALID_SEC = 10 * 60
 
 _failures = {}  # ip -> [실패 시각...]
 _failures_lock = threading.Lock()
+_used_links = set()  # 이미 쓴 일회용 링크 (서버 재시작 시 비워져도 10분 만료가 있다)
 
 
 def _password_hash():
@@ -57,6 +64,16 @@ def _cookie_name():
     """인스턴스별 세션 쿠키 이름. INSTANCE 환경변수가 없으면 기존 이름(기존 로그인 유지)."""
     instance = ''.join(c for c in os.getenv('INSTANCE', '') if c.isalnum())
     return f'lotto_session_{instance}' if instance else 'lotto_session'
+
+
+def _link_serializer():
+    return URLSafeTimedSerializer(_secret_key(), salt='dashboard-login-link')
+
+
+def make_login_link_token():
+    """일회용 로그인 링크 토큰. secret.key로 서명하므로 서버에 접근할 수 있어야 만들 수 있다.
+    현재 비밀번호의 지문을 담아, 비밀번호를 바꾸면 이전에 만든 링크도 무효가 된다."""
+    return _link_serializer().dumps({'fp': _fingerprint(_password_hash()), 'n': secrets.token_hex(8)})
 
 
 def _client_ip():
@@ -136,6 +153,29 @@ def init_app(app, log):
                         pass
         return render_template('login.html', error=error, not_configured=False)
 
+    @app.route('/login/link/<token>')
+    def login_link(token):
+        pw_hash = _password_hash()
+        ip = _client_ip()
+        try:
+            data = _link_serializer().loads(token, max_age=LINK_VALID_SEC)
+        except BadSignature:  # 만료(SignatureExpired)도 여기 포함
+            data = None
+        with _failures_lock:
+            ok = bool(pw_hash) and isinstance(data, dict) and data.get('fp') == _fingerprint(pw_hash) \
+                and data.get('n') not in _used_links
+            if ok:
+                _used_links.add(data['n'])
+        if not ok:
+            log(f"🔒 일회용 로그인 링크 거부 ({ip}) — 만료·사용됨·위조")
+            return render_template('login.html', error="로그인 링크가 만료됐거나 이미 사용됐습니다.",
+                                   not_configured=not pw_hash), 403
+        session.clear()
+        session.permanent = True
+        session['auth'] = _fingerprint(pw_hash)
+        log(f"🔓 일회용 링크로 대시보드 로그인 ({ip})")
+        return redirect(url_for('index'))
+
     @app.route('/logout', methods=['POST'])
     def logout():
         session.clear()
@@ -151,8 +191,15 @@ def set_password(password):
 
 
 if __name__ == '__main__':
+    if sys.argv[1:] == ['login-link']:
+        if not _password_hash():
+            print("❌ 대시보드 비밀번호가 아직 없습니다. 먼저 set-password 를 실행하세요.")
+            sys.exit(1)
+        print("이 브라우저 주소 뒤에 붙여 여세요 (10분 안에 한 번만 사용 가능, 비밀번호는 그대로):")
+        print(f"/login/link/{make_login_link_token()}")
+        sys.exit(0)
     if sys.argv[1:] != ['set-password']:
-        print("사용법: python dashboard/access.py set-password")
+        print("사용법: python dashboard/access.py set-password | login-link")
         sys.exit(1)
     pw = getpass.getpass("새 대시보드 비밀번호: ")
     if len(pw) < 8 or pw != getpass.getpass("한 번 더: "):

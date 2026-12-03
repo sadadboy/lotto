@@ -122,3 +122,31 @@ def test_index_serves_spa_when_built(client, tmp_path, monkeypatch):
     r = client.get("/")
     assert b"id=root" in r.data and r.headers["Cache-Control"] == "no-cache"
     assert b"setup-wizard" in client.get("/legacy").data
+
+
+def _logged_out(client):
+    with client.session_transaction() as s:
+        s.clear()
+
+
+def test_login_link_logs_in_once(client):
+    import access
+    _logged_out(client)
+    url = f"/login/link/{access.make_login_link_token()}"
+    r = client.get(url)
+    assert r.status_code == 302 and client.get("/api/status").status_code == 200
+    _logged_out(client)
+    assert client.get(url).status_code == 403  # 재사용 불가
+    assert client.get("/api/status").status_code == 401
+
+
+def test_login_link_rejects_forged_and_old_password(client):
+    import access
+    from werkzeug.security import generate_password_hash
+    _logged_out(client)
+    assert client.get("/login/link/forged-token").status_code == 403
+    token = access.make_login_link_token()
+    cfg = json.loads(client.cfg.read_text(encoding="utf-8"))
+    cfg["system"]["dashboard_password_hash"] = generate_password_hash("changed-password")
+    client.cfg.write_text(json.dumps(cfg), encoding="utf-8")
+    assert client.get(f"/login/link/{token}").status_code == 403  # 비밀번호가 바뀌면 이전 링크 무효

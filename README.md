@@ -117,6 +117,13 @@ docker compose exec lotto-bot python dashboard/access.py set-password
 - 같은 IP에서 5번 틀리면 15분간 차단하고 디스코드로 알립니다.
 - 주의: `http://` 접속은 비밀번호가 암호화되지 않은 채 전송됩니다. 공용 와이파이에서는 접속하지 마세요.
 
+**비밀번호를 잊었을 때** — 비밀번호를 바꾸면 기억된 모든 기기가 로그아웃되므로, 한 기기만 다시 들어가려면
+일회용 로그인 링크를 만드세요 (10분 안에 1회, 비밀번호·다른 기기 로그인은 그대로):
+```bash
+docker exec lotto-bot python dashboard/access.py login-link     # 계정 2는 lotto-bot-2
+```
+출력된 `/login/link/...`를 대시보드 주소 뒤에 붙여 엽니다.
+
 ## 봇 감시 (대시보드가 1분마다 확인)
 
 | 상황 | 동작 |

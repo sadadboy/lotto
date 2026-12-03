@@ -11,7 +11,8 @@
             "충전 테스트(실제 5,000원 결제) 실행 전 확인 창 추가, 알림을 브라우저 alert 대신 화면 안 알림으로",
             "수동 번호를 로또 공 모양으로 미리보기, 지출 한도 사용량 게이지, 모바일 화면 개선",
             "빌드 결과가 없으면 기존 화면을 그대로 보여 줘 대시보드가 끊기지 않음. 기존 화면은 /legacy 에서 계속 볼 수 있음",
-            "배포 전 호스트에서 'bash scripts/build_frontend.sh'로 화면을 빌드 (docker build 중엔 DNS가 안 돼 npm 불가)"
+            "배포 전 호스트에서 'bash scripts/build_frontend.sh'로 화면을 빌드 (docker build 중엔 DNS가 안 돼 npm 불가)",
+            "비밀번호를 잊었을 때 다른 기기 로그인은 유지한 채 들어갈 수 있는 일회용 로그인 링크 추가 — 서버에서 'docker exec lotto-bot python dashboard/access.py login-link' (10분, 1회용)"
         ]
     },
     {
