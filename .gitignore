@@ -41,3 +41,7 @@ data/
 
 # 추가 계정별 설정/키/기록 (docker-compose의 lotto-bot-2 등)
 accounts/
+
+# React 대시보드 — 소스는 frontend/, 빌드 결과는 서버에서 만든다 (scripts/build_frontend.sh)
+frontend/node_modules/
+dashboard/static/app/

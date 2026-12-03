@@ -2,7 +2,7 @@ from flask import Flask, render_template, request, jsonify, send_from_directory
 import json
 import os
 import sys
-from datetime import datetime
+from datetime import datetime, timedelta
 
 # 부모 디렉토리(lotto)를 sys.path에 추가하여 모듈 접근 가능하게 함
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -153,9 +153,43 @@ def load_changelog():
 def inject_version():
     return dict(version_info=load_version_info(), changelog=load_changelog())
 
+# 1회 추첨: 2002-12-07(토). 이후 매주 토요일 20:35경 추첨 — 20:45가 지나면 다음 회차로 본다.
+FIRST_DRAW = datetime(2002, 12, 7, 20, 45)
+
+
+def next_draw(now=None):
+    """다음(또는 오늘 진행 중인) 추첨 회차와 날짜. 화면에 하드코딩돼 있던 '1147회'를 대신한다."""
+    now = now or datetime.now()
+    weeks = max(0, -((FIRST_DRAW - now) // timedelta(weeks=1)))  # 올림 나눗셈
+    draw = FIRST_DRAW + timedelta(weeks=weeks)
+    return {"round": weeks + 1, "date": draw.strftime('%Y-%m-%d')}
+
+
+# React 화면 빌드 결과 (frontend/ → npm run build). git에 넣지 않고 서버에서 빌드한다.
+SPA_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'static', 'app')
+
+
 @app.route('/')
 def index():
+    # 빌드 결과가 없으면(Node 미설치·빌드 전) 기존 화면을 보여 줘 대시보드가 끊기지 않게 한다.
+    if os.path.exists(os.path.join(SPA_DIR, 'index.html')):
+        response = send_from_directory(SPA_DIR, 'index.html')
+        response.headers['Cache-Control'] = 'no-cache'  # 배포 후 새 번들을 바로 받도록
+        return response
     return render_template('index.html')
+
+
+@app.route('/legacy')
+def legacy_index():
+    """기존(Jinja) 화면. React 화면 검증 기간 동안 비교·대체용으로 남긴다."""
+    return render_template('index.html')
+
+
+@app.route('/api/meta', methods=['GET'])
+def get_meta():
+    """버전·변경 이력·계정 라벨 — 예전엔 Jinja 템플릿에 직접 넣던 값."""
+    return jsonify({**load_version_info(), "changelog": load_changelog(),
+                    "bot_label": os.getenv('BOT_LABEL', '').strip()})
 
 @app.route('/api/config', methods=['GET', 'POST'])
 def handle_config():
@@ -336,6 +370,7 @@ def get_status():
         "paused": bool(control.get('paused')),
         "skip_next_buy": bool(control.get('skip_next_buy')),
         "usage": usage,
+        "next_draw": next_draw(),
     })
 
 @app.route('/api/stats', methods=['GET'])

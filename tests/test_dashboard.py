@@ -80,3 +80,45 @@ def test_latest_receipt_served_from_data_dir(client, data_dir, monkeypatch):
     r = client.get("/api/images/latest_receipt.png")
     assert r.status_code == 200
     assert r.data == b"\x89PNG fake"
+
+
+def test_next_draw_matches_known_rounds(client):
+    from datetime import datetime
+    nd = client.module.next_draw
+    # 1000회 = 2022-01-29(토). 추첨 전·당일 저녁 전에는 그 회차, 20:45 이후엔 다음 회차.
+    assert nd(datetime(2022, 1, 27, 12, 0)) == {"round": 1000, "date": "2022-01-29"}
+    assert nd(datetime(2022, 1, 29, 20, 0)) == {"round": 1000, "date": "2022-01-29"}
+    assert nd(datetime(2022, 1, 29, 21, 0)) == {"round": 1001, "date": "2022-02-05"}
+    assert nd(datetime(2002, 12, 1)) == {"round": 1, "date": "2002-12-07"}
+
+
+def test_status_includes_next_draw(client):
+    data = client.get("/api/status").get_json()
+    assert set(data["next_draw"]) == {"round", "date"}
+
+
+def test_meta_returns_version_and_changelog(client):
+    data = client.get("/api/meta").get_json()
+    assert {"version", "changelog", "bot_label"} <= set(data)
+    assert isinstance(data["changelog"], list)
+
+
+def test_meta_requires_login(client):
+    with client.session_transaction() as s:
+        s.clear()
+    assert client.get("/api/meta").status_code == 401
+
+
+def test_index_falls_back_to_legacy_without_build(client, tmp_path, monkeypatch):
+    monkeypatch.setattr(client.module, "SPA_DIR", str(tmp_path / "no-build"))
+    assert b"setup-wizard" in client.get("/").data
+
+
+def test_index_serves_spa_when_built(client, tmp_path, monkeypatch):
+    spa = tmp_path / "app"
+    spa.mkdir()
+    (spa / "index.html").write_text("<div id=root></div>", encoding="utf-8")
+    monkeypatch.setattr(client.module, "SPA_DIR", str(spa))
+    r = client.get("/")
+    assert b"id=root" in r.data and r.headers["Cache-Control"] == "no-cache"
+    assert b"setup-wizard" in client.get("/legacy").data

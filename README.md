@@ -65,6 +65,7 @@ cd ~/lotto && ls -la config.json secret.key   # 두 개 모두 "파일"로 보�
 
 ### 2-4. 빌드 & 실행
 ```bash
+bash scripts/build_frontend.sh    # React 대시보드 화면 빌드 (Node 필요 — 아래 '대시보드 화면 빌드')
 docker compose up -d --build
 docker compose logs -f            # 로그 확인 (Ctrl+C로 빠져나오기)
 ```
@@ -94,6 +95,19 @@ docker compose exec lotto-bot python dashboard/access.py set-password
   파일을 직접 고쳐 틀린 스케줄이 들어가면 봇은 **기존 일정을 유지**하고 디스코드로 알립니다.
 
 ---
+
+## 대시보드 화면 빌드 (React)
+
+대시보드 화면은 `frontend/`(React + TypeScript)에 있고, 빌드 결과(`dashboard/static/app/`)를 이미지에 넣습니다.
+이 서버는 `docker build` 중 DNS가 안 돼 이미지 안에서 `npm install`을 할 수 없으므로 **호스트에서 먼저 빌드**합니다.
+
+- Node.js 22 LTS가 필요합니다 (최초 1회 설치). 확인: `node -v`
+- 빌드: `bash scripts/build_frontend.sh` → 그다음 `docker compose up -d --build`
+- 빌드 결과가 없으면 대시보드는 **기존 화면**을 그대로 보여 줍니다 (끊기지 않음).
+- 기존 화면은 검증 기간 동안 `/legacy` 에서 계속 볼 수 있습니다.
+- **디자인 선택**: 화면 오른쪽 위 `클래식 / 모던` 스위치. 기기(브라우저)별로 기억합니다.
+  모던은 기기의 라이트/다크 모드를 따릅니다.
+- 개발: `cd frontend && npm run dev` → http://localhost:5173 (API는 로컬 Flask 5000으로 프록시)
 
 ## 대시보드 로그인
 
@@ -197,6 +211,7 @@ git 저장소로 세팅돼 있으면 한 줄로 받습니다.
 ```bash
 cd ~/lotto
 git pull origin master           # 코드만 갱신 (비밀·상태 파일은 보존됨)
+bash scripts/build_frontend.sh   # 대시보드 화면 빌드
 docker compose up -d --build     # 재빌드 & 재시작
 ```
 > 혹시 `git pull`이 로컬 변경 충돌로 막히면:

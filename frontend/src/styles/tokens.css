@@ -1,0 +1,118 @@
+/*
+ * 디자인 토큰 — 컴포넌트는 이 변수만 쓴다. 테마는 <html data-theme="..."> 로 고른다.
+ *   classic : 기존 대시보드 (슬레이트 다크 + 파란 강조) 그대로
+ *   modern  : 새 디자인 (종이색 라이트 / 시스템 다크 모드 자동 대응)
+ */
+
+:root,
+:root[data-theme='classic'] {
+  color-scheme: dark;
+  --font: 'Inter', -apple-system, 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', sans-serif;
+  --font-mono: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+
+  --bg: #0f172a;
+  --surface: #1e293b;
+  --surface-2: rgba(0, 0, 0, 0.2);
+  --input-bg: #0f172a;
+  --sidebar-bg: #1e293b;
+  --border: #334155;
+  --text: #f8fafc;
+  --text-2: #94a3b8;
+  --text-3: #64748b;
+
+  --accent: #3b82f6;
+  --accent-hover: #2563eb;
+  --accent-text: #ffffff;
+  --accent-soft: rgba(59, 130, 246, 0.15);
+  --good: #10b981;
+  --bad: #ef4444;
+  --warn: #f59e0b;
+  --good-text: #ffffff;
+  --bad-text: #ffffff;
+
+  --radius-card: 16px;
+  --radius: 8px;
+  --shadow-card: none;
+  --card-hover-border: var(--accent);
+  --card-hover-lift: translateY(-2px);
+  --nav-hover-bg: var(--accent);
+  --nav-hover-text: #ffffff;
+
+  --log-bg: #000000;
+  --log-text: #00ff00;
+
+  --sidebar-width: 250px;
+  --gap: 20px;
+  --title-size: 1.8rem;
+}
+
+:root[data-theme='modern'] {
+  color-scheme: light;
+  --font: -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Pretendard', 'Malgun Gothic', 'Noto Sans KR', system-ui, sans-serif;
+
+  --bg: #f6f5f1;
+  --surface: #ffffff;
+  --surface-2: #f2f0eb;
+  --input-bg: #ffffff;
+  --sidebar-bg: #efede7;
+  --border: #e3e0d8;
+  --text: #1d1c19;
+  --text-2: #6a675f;
+  --text-3: #98958c;
+
+  --accent: #3a56d4;
+  --accent-hover: #2f47b5;
+  --accent-text: #ffffff;
+  --accent-soft: rgba(58, 86, 212, 0.1);
+  --good: #2b8a3e;
+  --bad: #d6336c;
+  --warn: #c77700;
+  --good-text: #ffffff;
+  --bad-text: #ffffff;
+
+  --radius-card: 14px;
+  --radius: 10px;
+  --shadow-card: 0 1px 2px rgba(29, 28, 25, 0.04), 0 4px 16px rgba(29, 28, 25, 0.05);
+  --card-hover-border: var(--border);
+  --card-hover-lift: none;
+  --nav-hover-bg: rgba(29, 28, 25, 0.06);
+  --nav-hover-text: var(--text);
+
+  --log-bg: #1d1c19;
+  --log-text: #d9d6cd;
+
+  --sidebar-width: 220px;
+  --gap: 16px;
+  --title-size: 1.5rem;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root[data-theme='modern'] {
+    color-scheme: dark;
+    --bg: #141412;
+    --surface: #1c1b19;
+    --surface-2: #24231f;
+    --input-bg: #141412;
+    --sidebar-bg: #181715;
+    --border: #2e2c28;
+    --text: #ecebe5;
+    --text-2: #a19e95;
+    --text-3: #75726a;
+
+    --accent: #8197f5;
+    --accent-hover: #9aacf7;
+    --accent-text: #10131f;
+    --accent-soft: rgba(129, 151, 245, 0.14);
+    --good: #69db7c;
+    --bad: #ff8787;
+    --warn: #ffc078;
+    --good-text: #0d1f11;
+    --bad-text: #2a0d0d;
+
+    --shadow-card: none;
+    --nav-hover-bg: rgba(236, 235, 229, 0.06);
+
+    --log-bg: #0e0e0c;
+    --log-text: #cfccc2;
+  }
+}
